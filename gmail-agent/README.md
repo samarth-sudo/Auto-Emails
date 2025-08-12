@@ -1,11 +1,11 @@
-# Gmail Scheduling Agent
+# Gmail Agent
 
-A Python CLI tool that sends individual emails via the Gmail API with per-recipient scheduled times, attachments, and lightweight templating.
+A command-line tool for scheduling and sending emails via the Gmail API with support for attachments, templating, and timezone-aware scheduling.
 
 ## Features
 
 - 📧 **Gmail API Integration**: Uses OAuth 2.0 for secure authentication
-- ⏰ **Per-Recipient Scheduling**: Each email can have its own send time
+- ⏰ **Scheduled Sending**: Schedule emails for specific dates and times
 - 📎 **Multiple Attachments**: Support for multiple files per email
 - 📝 **Template Support**: Use `{column_name}` placeholders in subject/body
 - 📊 **CSV Input**: Read recipient data from CSV files
@@ -14,11 +14,21 @@ A Python CLI tool that sends individual emails via the Gmail API with per-recipi
 - 🔍 **Dry Run Mode**: Preview what would be sent without actually sending
 - 📝 **Comprehensive Logging**: Human-readable logs with optional file output
 
-## Prerequisites
+## Installation
 
-- Python 3.9 or higher
-- Gmail account with API access
-- Google Cloud project with Gmail API enabled
+### Development Installation
+
+```bash
+git clone <repository-url>
+cd gmail-agent
+pip install -e .
+```
+
+### Production Installation
+
+```bash
+pip install gmail-agent
+```
 
 ## Google API Setup
 
@@ -40,7 +50,7 @@ A Python CLI tool that sends individual emails via the Gmail API with per-recipi
 2. Click **Create Credentials** > **OAuth client ID**
 3. If prompted, configure the OAuth consent screen:
    - User Type: External
-   - App name: "Gmail Scheduling Agent"
+   - App name: "Gmail Agent"
    - User support email: Your email
    - Developer contact information: Your email
 4. For OAuth client ID:
@@ -48,60 +58,93 @@ A Python CLI tool that sends individual emails via the Gmail API with per-recipi
    - Name: "Gmail Agent Desktop"
 5. Click **Create**
 6. Download the JSON file and rename it to `credentials.json`
-7. Place `credentials.json` in the same directory as `gmail_agent.py`
-
-## Installation
-
-1. **Clone or download the files** to your local machine
-
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Place your `credentials.json`** in the project directory
+7. Place `credentials.json` in your working directory
 
 ## Usage
 
-### Basic Usage
+### Basic Commands
 
 ```bash
-python gmail_agent.py recipients.csv
+# Check version
+gmail-agent --version
+
+# Check authentication status
+gmail-agent creds
+
+# Send a test email
+gmail-agent test you@example.com
+
+# Send emails immediately
+gmail-agent send examples/recipients.csv
+
+# Schedule emails for later
+gmail-agent schedule examples/recipients.csv
 ```
 
-### Command Line Options
+### Command Options
 
+#### Global Options
+- `--version`: Show version and exit
+- `--log-file <path>`: Write logs to file in addition to console
+
+#### Schedule Command
 ```bash
-python gmail_agent.py recipients.csv [OPTIONS]
+gmail-agent schedule <csv> [OPTIONS]
+
+Options:
+  --tz TIMEZONE        Timezone override (e.g., America/Chicago)
+  --dry-run           Print what would be scheduled without actually scheduling
+  --log-file PATH     Log file path
+  --max-size-mb INT   Warn if attachments likely exceed this size in MB
+```
+
+#### Send Command
+```bash
+gmail-agent send <csv> [OPTIONS]
 
 Options:
   --tz TIMEZONE        Timezone override (e.g., America/Chicago)
   --dry-run           Print what would be sent without actually sending
-  --now               Send immediately, ignore schedules
   --log-file PATH     Log file path
-  -h, --help          Show help message
+  --max-size-mb INT   Warn if attachments likely exceed this size in MB
+```
+
+#### Test Command
+```bash
+gmail-agent test <email> [OPTIONS]
+
+Options:
+  --log-file PATH     Log file path
+```
+
+#### Creds Command
+```bash
+gmail-agent creds [OPTIONS]
+
+Options:
+  --log-file PATH     Log file path
 ```
 
 ### Examples
 
 **Dry run (preview only)**:
 ```bash
-python gmail_agent.py recipients.csv --dry-run
+gmail-agent send examples/recipients.csv --dry-run
 ```
 
-**Send immediately**:
+**Schedule with custom timezone**:
 ```bash
-python gmail_agent.py recipients.csv --now
+gmail-agent schedule examples/recipients.csv --tz America/Chicago
 ```
 
-**Custom timezone**:
+**Send with logging**:
 ```bash
-python gmail_agent.py recipients.csv --tz America/Chicago
+gmail-agent send examples/recipients.csv --log-file email_agent.log
 ```
 
-**With logging**:
+**Check attachment size**:
 ```bash
-python gmail_agent.py recipients.csv --log-file email_agent.log
+gmail-agent send examples/recipients.csv --max-size-mb 20
 ```
 
 ## CSV Format
@@ -113,7 +156,9 @@ The CSV file must contain these required columns:
 | `email` | Yes | Recipient email address |
 | `subject` | Yes | Email subject (supports templating) |
 | `body` | Yes | Email body (supports templating) |
-| `send_at` | Yes | Send time (YYYY-MM-DD HH:MM or ISO format) |
+| `send_at` | Yes* | Send time (YYYY-MM-DD HH:MM or ISO format) |
+
+*Required for `schedule` command, optional for `send` command
 
 Optional columns:
 
@@ -130,8 +175,8 @@ Optional columns:
 
 ```csv
 email,subject,body,send_at,attachments,cc,bcc,name,company
-john@example.com,Meeting for {name},Hi {name},2024-01-15 09:00,report.pdf,jane@example.com,,John,Acme Corp
-sarah@example.com,Welcome to {company}!,Dear {name},2024-01-15 14:30,welcome.pdf,hr@example.com,,Sarah,Tech Inc
+alex@example.com,"Welcome to {company}!","Hi {name}, welcome aboard!","2025-08-12 10:15","","","","Alex","Acme Inc"
+maria@example.com,"Your contract","Hi {name}, please find attached.","2025-08-12 18:30","docs/Contract.pdf;docs/NDA.pdf","ops@example.com","legal@example.com","Maria","Globex"
 ```
 
 ## Templating
@@ -164,7 +209,7 @@ Common timezone examples:
 
 ## First Run
 
-On first run, the script will:
+On first run, the tool will:
 
 1. Check for `credentials.json`
 2. Open your browser for OAuth authentication
@@ -175,9 +220,10 @@ On first run, the script will:
 ## Attachment Guidelines
 
 - **Multiple files**: Separate paths with semicolons (`;`)
-- **File size**: Total email size limited to 25MB
-- **Missing files**: Script warns but continues sending
+- **File size**: Total email size limited to 25MB (Gmail limit)
+- **Missing files**: Tool warns but continues sending
 - **Supported formats**: All file types supported
+- **Size warnings**: Use `--max-size-mb` to get warnings for large attachments
 
 **Example**:
 ```
@@ -187,48 +233,18 @@ report.pdf;agenda.docx;image.jpg
 
 ## Logging
 
-The script provides detailed logging:
+The tool provides detailed logging:
 
 - **Console output**: Human-readable status messages
 - **File logging**: Optional `--log-file` parameter
 - **Log levels**: INFO, WARNING, ERROR
+- **Message prefixes**: [OK], [ERR], [SCHEDULED], [WARN], [DRY-RUN]
 
 **Example output**:
 ```
-2024-01-15 08:55:00 - INFO - [SCHEDULED] Email to john@example.com at 2024-01-15 09:00:00
-2024-01-15 09:00:00 - INFO - [OK] Sent to john@example.com at 2024-01-15 09:00:01 — id:18b1234567890abc
+2025-08-11 18:14:25 - INFO - [SCHEDULED] alex@example.com at 2025-08-12 10:15:00 CDT | Subject: Welcome to Acme Inc!
+2025-08-12 10:15:01 - INFO - [OK] Sent to alex@example.com at 2025-08-12 10:15:01 — id: 18b1234567890abc
 ```
-
-## Acceptance Tests
-
-### 1. Dry Run Test
-
-```bash
-python gmail_agent.py recipients.csv --dry-run
-```
-
-**Expected**: Schedules printed, no OAuth prompt after first run.
-
-### 2. Immediate Send Test
-
-```bash
-python gmail_agent.py recipients.csv --now
-```
-
-**Expected**: Actual sends; IDs logged.
-
-### 3. Scheduled Test
-
-1. Set one row 2 minutes in the future
-2. Run: `python gmail_agent.py recipients.csv`
-3. Wait for the scheduled time
-4. Verify email fires on time
-
-### 4. Missing Attachment Test
-
-1. Add a non-existent file path to attachments column
-2. Run the script
-3. **Expected**: Warning but email still sends
 
 ## Troubleshooting
 
@@ -237,7 +253,7 @@ python gmail_agent.py recipients.csv --now
 **"credentials.json not found"**
 - Download OAuth credentials from Google Cloud Console
 - Rename to `credentials.json`
-- Place in project directory
+- Place in your working directory
 
 **"Authentication failed"**
 - Delete `token.json` and re-authenticate
@@ -271,13 +287,20 @@ python gmail_agent.py recipients.csv --now
 
 ```
 gmail-agent/
-├── gmail_agent.py      # Main script
-├── recipients.csv      # Sample CSV file
-├── requirements.txt    # Python dependencies
-├── README.md          # This file
-├── .gitignore         # Git ignore file
-├── credentials.json   # OAuth credentials (you provide)
-└── token.json         # Authentication token (auto-generated)
+├── src/
+│   └── gmail_agent/
+│       ├── __init__.py
+│       ├── cli.py          # Command-line interface
+│       ├── core.py         # Core functionality
+│       ├── timeutils.py    # Timezone and datetime utilities
+│       └── logging_utils.py # Logging utilities
+├── examples/
+│   └── recipients.csv      # Example CSV file
+├── pyproject.toml          # Package configuration
+├── README.md              # This file
+├── .gitignore             # Git ignore file
+├── credentials.json       # OAuth credentials (you provide)
+└── token.json             # Authentication token (auto-generated)
 ```
 
 ## License

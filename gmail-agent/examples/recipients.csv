@@ -1,0 +1,3 @@
+email,subject,body,send_at,attachments,cc,bcc,name,company
+alex@example.com,"Welcome to {company}!","Hi {name}, welcome aboard! We're excited to have you join our team at {company}.","2025-08-12 10:15","","","","Alex","Acme Inc"
+maria@example.com,"Your contract","Hi {name}, please find attached your contract documents.","2025-08-12 18:30","docs/Contract.pdf;docs/NDA.pdf","ops@example.com","legal@example.com","Maria","Globex"

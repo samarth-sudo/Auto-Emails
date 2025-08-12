@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gmail-agent"
+version = "0.1.0"
+description = "A CLI tool for scheduling and sending emails via Gmail API"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Gmail Agent Team", email = "support@example.com"}
+]
+keywords = ["gmail", "email", "scheduling", "cli", "api"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Email",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+dependencies = [
+    "google-api-python-client>=2.108.0",
+    "google-auth-oauthlib>=1.1.0",
+    "google-auth-httplib2>=0.1.1",
+    "pandas>=2.1.0",
+    "python-dateutil>=2.8.0",
+    "APScheduler>=3.10.0",
+]
+
+[project.scripts]
+gmail-agent = "gmail_agent.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/example/gmail-agent"
+Repository = "https://github.com/example/gmail-agent"
+Issues = "https://github.com/example/gmail-agent/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
